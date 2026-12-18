@@ -1,10 +1,13 @@
-import { LayoutDashboard, LogOut, Wallet } from 'lucide-react'
+import { ArrowLeftRight, LayoutDashboard, LogOut, Wallet } from 'lucide-react'
 import { NavLink, Outlet } from 'react-router'
 import { useAuth } from '../auth/authContext'
 import { supabase } from '../lib/supabase'
 import { Button } from './ui/Button'
 
-const links = [{ to: '/', label: 'Dashboard', icon: LayoutDashboard }]
+const links = [
+  { to: '/', label: 'Dashboard', icon: LayoutDashboard },
+  { to: '/transacoes', label: 'Transações', icon: ArrowLeftRight },
+]
 
 export function AppLayout() {
   const { session } = useAuth()

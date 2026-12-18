@@ -8,6 +8,7 @@ import { AppLayout } from './components/AppLayout'
 import './index.css'
 import { DashboardPage } from './pages/DashboardPage'
 import { LoginPage } from './pages/LoginPage'
+import { TransactionsPage } from './pages/TransactionsPage'
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, retry: 1 } },
@@ -20,7 +21,10 @@ const router = createBrowserRouter([
     children: [
       {
         element: <AppLayout />,
-        children: [{ index: true, element: <DashboardPage /> }],
+        children: [
+          { index: true, element: <DashboardPage /> },
+          { path: 'transacoes', element: <TransactionsPage /> },
+        ],
       },
     ],
   },
