@@ -1,9 +1,18 @@
 import { ChevronLeft, ChevronRight, Pencil, Plus, Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router'
 import { Button } from '../components/ui/Button'
 import { Dialog } from '../components/ui/Dialog'
 import { useAccounts, useCategories } from '../features/catalog/queries'
+import {
+  countActiveFilters,
+  emptyFilters,
+  filtersToParams,
+  parseFilters,
+  type TransactionFilters,
+} from '../features/transactions/filters'
 import { PAGE_SIZE, useDeleteTransaction, useTransactions, type Transaction } from '../features/transactions/queries'
+import { TransactionFiltersBar } from '../features/transactions/TransactionFiltersBar'
 import { TransactionForm } from '../features/transactions/TransactionForm'
 import { formatDateBR } from '../lib/dates'
 import { toUserMessage } from '../lib/errors'
@@ -12,9 +21,21 @@ import { formatCents } from '../lib/money'
 type DialogState = { mode: 'closed' } | { mode: 'create' } | { mode: 'edit'; transaction: Transaction }
 
 export function TransactionsPage() {
-  const [page, setPage] = useState(0)
+  const [searchParams, setSearchParams] = useSearchParams()
+  const filters = useMemo(() => parseFilters(searchParams), [searchParams])
+  const page = Math.max(0, (Number.parseInt(searchParams.get('pagina') ?? '1', 10) || 1) - 1)
   const [dialog, setDialog] = useState<DialogState>({ mode: 'closed' })
-  const { data, isPending, isError, error, refetch, isPlaceholderData } = useTransactions(page)
+  const { data, isPending, isError, error, refetch, isPlaceholderData } = useTransactions(page, filters)
+
+  // Mudar um filtro volta para a página 1; trocar de página mantém os filtros.
+  const changeFilters = (next: TransactionFilters) => setSearchParams(filtersToParams(next), { replace: true })
+  const setPage = (next: number) => {
+    const params = filtersToParams(filters)
+    if (next > 0) params.set('pagina', String(next + 1))
+    setSearchParams(params)
+  }
+  const hasFilters = countActiveFilters(filters) > 0
+  const clearFilters = () => changeFilters(emptyFilters)
   const remove = useDeleteTransaction()
   // Carrega contas e categorias já ao abrir a página, para o formulário abrir preenchido.
   useAccounts()
@@ -39,6 +60,14 @@ export function TransactionsPage() {
           Nova transação
         </Button>
       </div>
+
+      <TransactionFiltersBar filters={filters} onChange={changeFilters} />
+
+      {data !== undefined && (
+        <p className="text-sm text-slate-500" aria-live="polite">
+          {data.total === 1 ? '1 transação encontrada' : `${data.total} transações encontradas`}
+        </p>
+      )}
 
       {remove.isError && (
         <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
@@ -65,6 +94,13 @@ export function TransactionsPage() {
             <p className="text-slate-700">{toUserMessage(error)}</p>
             <Button variant="secondary" onClick={() => void refetch()}>
               Tentar novamente
+            </Button>
+          </div>
+        ) : data.rows.length === 0 && hasFilters ? (
+          <div className="space-y-3 p-10 text-center">
+            <p className="font-medium text-slate-800">Nenhuma transação com esses filtros</p>
+            <Button variant="secondary" onClick={clearFilters}>
+              Limpar filtros
             </Button>
           </div>
         ) : data.rows.length === 0 ? (
@@ -127,14 +163,14 @@ export function TransactionsPage() {
 
       {data !== undefined && data.total > PAGE_SIZE && (
         <nav aria-label="Paginação" className="flex items-center justify-center gap-3">
-          <Button variant="secondary" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
+          <Button variant="secondary" disabled={page === 0} onClick={() => setPage(page - 1)}>
             <ChevronLeft aria-hidden className="size-4" />
             Anterior
           </Button>
           <span className="text-sm text-slate-600">
             Página {page + 1} de {totalPages}
           </span>
-          <Button variant="secondary" disabled={page + 1 >= totalPages} onClick={() => setPage((p) => p + 1)}>
+          <Button variant="secondary" disabled={page + 1 >= totalPages} onClick={() => setPage(page + 1)}>
             Próxima
             <ChevronRight aria-hidden className="size-4" />
           </Button>
