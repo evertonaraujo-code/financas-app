@@ -13,6 +13,7 @@ declare
   dia date;
   hoje date := current_date;
   i int;
+  faturas_pagas bigint;
 begin
   select id into demo from auth.users where email = 'demo@financas.test';
   if demo is null then
@@ -127,5 +128,21 @@ begin
   insert into public.budgets (user_id, category_id, month, limit_cents)
   select demo, (cat->>v.nome)::uuid, date_trunc('month', hoje)::date, v.limite
   from (values ('Alimentação', 150000::bigint), ('Lazer', 50000::bigint), ('Transporte', 40000::bigint), ('Compras', 30000::bigint)) as v(nome, limite);
+
+  -- Fatura do cartão paga todo mês pela conta corrente.
+  -- O app ainda não tem transferência entre contas, e lançar o pagamento como
+  -- despesa contaria o mesmo gasto duas vezes (a compra já é despesa no cartão).
+  -- Então o pagamento entra pelos saldos iniciais: tudo o que foi comprado no
+  -- cartão antes do mês atual saiu da conta corrente. Resultado:
+  -- * cartão mostra só a fatura aberta (compras do mês atual);
+  -- * conta corrente mostra o que sobrou depois de pagar as faturas;
+  -- * receitas, despesas e o saldo total não mudam.
+  select coalesce(sum(amount_cents), 0) into faturas_pagas
+  from public.transactions
+  where user_id = demo and account_id = cartao and type = 'expense'
+    and occurred_on < date_trunc('month', hoje)::date;
+
+  update public.accounts set initial_balance_cents = faturas_pagas where id = cartao;
+  update public.accounts set initial_balance_cents = 320000 - faturas_pagas where id = corrente;
 end;
 $$;
