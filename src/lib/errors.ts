@@ -19,6 +19,8 @@ const postgresMessages: Record<string, string> = {
   '42501': 'Você não tem permissão para esta ação.',
 }
 
+export const GENERIC_ERROR = 'Algo deu errado. Tente novamente.'
+
 export function toUserMessage(error: unknown): string {
   if (typeof error === 'object' && error !== null) {
     const code = 'code' in error && typeof error.code === 'string' ? error.code : undefined
@@ -30,5 +32,5 @@ export function toUserMessage(error: unknown): string {
       return 'Sem conexão com o servidor. Verifique sua internet.'
     }
   }
-  return 'Algo deu errado. Tente novamente.'
+  return GENERIC_ERROR
 }

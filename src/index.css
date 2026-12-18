@@ -1,1 +1,14 @@
 @import 'tailwindcss';
+
+@layer base {
+  html {
+    /* Checkboxes, datas e foco nativos na cor do app, não no azul do navegador. */
+    accent-color: var(--color-emerald-600);
+    caret-color: var(--color-emerald-700);
+  }
+
+  ::selection {
+    background-color: var(--color-emerald-100);
+    color: var(--color-emerald-950);
+  }
+}

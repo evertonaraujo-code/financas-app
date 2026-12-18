@@ -1,4 +1,4 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import type { Tables, TablesInsert } from '../../lib/database.types'
 import { supabase } from '../../lib/supabase'
 import { escapeLike, type TransactionFilters } from './filters'
@@ -47,6 +47,14 @@ export function useTransactions(page: number, filters: TransactionFilters) {
   })
 }
 
+/** Uma transação mudou: a lista e os números do dashboard precisam ser recarregados. */
+function invalidateAfterChange(queryClient: QueryClient) {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: ['transactions'] }),
+    queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
+  ])
+}
+
 type TransactionValues = Omit<TablesInsert<'transactions'>, 'id' | 'user_id' | 'created_at'>
 
 /** Cria (sem id) ou atualiza (com id) uma transação. */
@@ -60,7 +68,7 @@ export function useSaveTransaction() {
       const { error } = await query
       if (error) throw error
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['transactions'] }),
+    onSuccess: () => invalidateAfterChange(queryClient),
   })
 }
 
@@ -71,6 +79,6 @@ export function useDeleteTransaction() {
       const { error } = await supabase.from('transactions').delete().eq('id', id)
       if (error) throw error
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['transactions'] }),
+    onSuccess: () => invalidateAfterChange(queryClient),
   })
 }

@@ -241,7 +241,30 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      period_totals: {
+        Args: { p_from: string; p_to: string }
+        Returns: { income_cents: number; expense_cents: number }[]
+      }
+      monthly_totals: {
+        Args: { p_today: string; p_months?: number }
+        Returns: { month: string; income_cents: number; expense_cents: number }[]
+      }
+      account_balances: {
+        Args: { p_today: string }
+        Returns: { id: string; name: string; type: AccountType; balance_cents: number }[]
+      }
+      budget_progress: {
+        Args: { p_month: string; p_today: string }
+        Returns: {
+          budget_id: string
+          category_id: string
+          category_name: string
+          category_icon: string
+          category_color: string
+          limit_cents: number
+          spent_cents: number
+        }[]
+      }
     }
     Enums: {
       account_type: 'checking' | 'savings' | 'credit_card' | 'cash' | 'investment'
