@@ -13,7 +13,7 @@
  */
 export function savingsRate(incomeCents: number, expenseCents: number): number | null {
   if (!Number.isInteger(incomeCents) || !Number.isInteger(expenseCents) || incomeCents < 0 || expenseCents < 0) {
-    throw new RangeError("Entradas devem ser números ("inteiro e não negativo.");
+    throw new RangeError("Entradas devem ser números inteiros e não negativos.");
   }
 
   if (incomeCents === 0) {
